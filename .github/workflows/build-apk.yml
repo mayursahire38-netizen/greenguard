@@ -24,15 +24,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies & Prepare Web Files
+      - name: Prepare Web Files
         run: |
           mkdir -p www
           cp index.html manifest.json sw.js www/
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          # Conditionally copy icon
+          # Create resources folder & place icon.png
+          mkdir -p resources
           if [ -f "icon.png" ]; then
-            cp icon.png www/
+            cp icon.png resources/icon.png
+            cp icon.png www/icon.png
           fi
 
       - name: Initialize Capacitor Project
@@ -40,12 +42,27 @@ jobs:
           npx cap init "GreenGuard" "com.msa.greenguard" --web-dir www
           npx cap add android
 
-      - name: Generate App Icon
+      - name: Inject Launcher Icons (Direct copy fallback for safety)
         run: |
+          # Create necessary Android asset resolution directories
+          mkdir -p android/app/src/main/res/mipmap-mdpi
+          mkdir -p android/app/src/main/res/mipmap-hdpi
+          mkdir -p android/app/src/main/res/mipmap-xhdpi
+          mkdir -p android/app/src/main/res/mipmap-xxhdpi
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          
+          # Overwrite default mipmap icons with custom image if icon.png exists
           if [ -f "icon.png" ]; then
-            npm install @capacitor/assets --save-dev
-            # Generating android launcher icon resources
-            npx capacitor-assets generate --android --icon-path icon.png
+            cp icon.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            cp icon.png android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+            cp icon.png android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+            cp icon.png android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+            cp icon.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+            cp icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
           fi
 
       - name: Build Debug APK
