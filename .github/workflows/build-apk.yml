@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +27,22 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Consistent Debug Keystore
+        run: |
+          if [ ! -f "greenguard.keystore" ]; then
+            keytool -genkey -v -keystore greenguard.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add greenguard.keystore
+            git commit -m "Add permanent debug keystore for app updates"
+            git push
+          fi
+          mkdir -p ~/.android
+          cp greenguard.keystore ~/.android/debug.keystore
+
       - name: Prepare Web Files
         run: |
           mkdir -p www
@@ -35,6 +54,7 @@ jobs:
         run: |
           npx cap init "GreenGuard" "com.msa.greenguard" --web-dir www
           npx cap add android
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/g" android/app/build.gradle
 
       - name: Inject Custom App Icon
         run: |
@@ -43,9 +63,7 @@ jobs:
           if [ -f "Icon.png" ]; then ICON_FILE="Icon.png"; fi
 
           if [ -n "$ICON_FILE" ]; then
-            # Remove Android adaptive icon XMLs so custom PNG shows up
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
-
             for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
               mkdir -p "android/app/src/main/res/$dir"
               cp "$ICON_FILE" "android/app/src/main/res/$dir/ic_launcher.png"
