@@ -30,39 +30,28 @@ jobs:
           cp index.html manifest.json sw.js www/
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          # Create resources folder & place icon.png
-          mkdir -p resources
-          if [ -f "icon.png" ]; then
-            cp icon.png resources/icon.png
-            cp icon.png www/icon.png
-          fi
 
       - name: Initialize Capacitor Project
         run: |
           npx cap init "GreenGuard" "com.msa.greenguard" --web-dir www
           npx cap add android
 
-      - name: Inject Launcher Icons (Direct copy fallback for safety)
+      - name: Inject Custom App Icon
         run: |
-          # Create necessary Android asset resolution directories
-          mkdir -p android/app/src/main/res/mipmap-mdpi
-          mkdir -p android/app/src/main/res/mipmap-hdpi
-          mkdir -p android/app/src/main/res/mipmap-xhdpi
-          mkdir -p android/app/src/main/res/mipmap-xxhdpi
-          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
-          
-          # Overwrite default mipmap icons with custom image if icon.png exists
-          if [ -f "icon.png" ]; then
-            cp icon.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
-            cp icon.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
-            cp icon.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
-            cp icon.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-            cp icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-            cp icon.png android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
-            cp icon.png android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
-            cp icon.png android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
-            cp icon.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
-            cp icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          ICON_FILE=""
+          if [ -f "icon.png" ]; then ICON_FILE="icon.png"; fi
+          if [ -f "Icon.png" ]; then ICON_FILE="Icon.png"; fi
+
+          if [ -n "$ICON_FILE" ]; then
+            # Remove Android adaptive icon XMLs so custom PNG shows up
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
+            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p "android/app/src/main/res/$dir"
+              cp "$ICON_FILE" "android/app/src/main/res/$dir/ic_launcher.png"
+              cp "$ICON_FILE" "android/app/src/main/res/$dir/ic_launcher_round.png"
+              cp "$ICON_FILE" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+            done
           fi
 
       - name: Build Debug APK
